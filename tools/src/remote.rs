@@ -250,8 +250,11 @@ fn ensure_sdk(ctx: &Context, host: &Host) -> Result<()> {
     }
     let _stage = ctx.runner.stage("sync-sdk");
     let xcrun = |flag: &str| {
-        ctx.runner
-            .capture(CommandSpec::new("xcrun").arg(flag).cwd(&ctx.root))
+        ctx.runner.capture(
+            CommandSpec::new("xcrun")
+                .args(["--sdk", "macosx", flag])
+                .cwd(&ctx.root),
+        )
     };
     let path = PathBuf::from(xcrun("--show-sdk-path")?).canonicalize()?;
     let version = format!("{} {}", xcrun("--show-sdk-version")?, path.display());
