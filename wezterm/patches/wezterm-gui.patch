@@ -1,36 +1,16 @@
 diff --git a/wezterm-gui/build.rs b/wezterm-gui/build.rs
-index 6ffb3c0853f569ff6f1b40acefe3931c4b41da49..40b7b45f5ecc2695168b4e56f56b1fe312157587 100644
+index e3b1a708984ea4921e6dda673af2ad65d52ed6f7..2e8c1552b22dd4509b7f53b4b910f1c306048b8e 100644
 --- a/wezterm-gui/build.rs
 +++ b/wezterm-gui/build.rs
-@@ -1,3 +1,12 @@
-+fn executable_output_dir() -> std::path::PathBuf {
-+    let out_dir = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
-+    out_dir
-+        .ancestors()
-+        .nth(3)
-+        .expect("Cargo OUT_DIR must be inside a profile build directory")
-+        .to_path_buf()
-+}
-+
- fn main() {
-     println!("cargo:rerun-if-changed=build.rs");
- 
-@@ -6,12 +15,12 @@ fn main() {
-         use anyhow::Context as _;
-         use std::io::Write;
-         use std::path::Path;
--        let profile = std::env::var("PROFILE").unwrap();
-         let repo_dir = std::env::current_dir()
-             .ok()
-             .and_then(|cwd| cwd.parent().map(|p| p.to_path_buf()))
-             .unwrap();
--        let exe_output_dir = repo_dir.join("target").join(profile);
-+        let exe_output_dir = executable_output_dir();
-+        std::fs::create_dir_all(&exe_output_dir).unwrap();
-         let windows_dir = repo_dir.join("assets").join("windows");
- 
-         let conhost_dir = windows_dir.join("conhost");
-@@ -151,10 +160,8 @@ END
+@@ -8,7 +8,6 @@ use anyhow as _;
+ /// (or `.../build/<pkg>/<hash>/out` in newer cargo).
+ /// So the folder is the parent of the nearest `build` ancestor.
+ /// This works wherever the target directory is.
+-#[cfg(any(windows, target_os = "macos"))]
+ fn profile_output_dir() -> std::path::PathBuf {
+     let out_dir =
+         std::path::PathBuf::from(std::env::var_os("OUT_DIR").expect("cargo sets OUT_DIR"));
+@@ -178,8 +177,7 @@ END
          embed_resource::compile(rcfile_name);
      }
  
@@ -38,20 +18,12 @@ index 6ffb3c0853f569ff6f1b40acefe3931c4b41da49..40b7b45f5ecc2695168b4e56f56b1fe3
 -    {
 +    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
          use anyhow::Context as _;
--        let profile = std::env::var("PROFILE").unwrap();
          let repo_dir = std::env::current_dir()
              .ok()
-             .and_then(|cwd| cwd.parent().map(|p| p.to_path_buf()))
-@@ -168,11 +175,10 @@ END
-             .join("WezTerm.app")
-             .join("Contents")
+@@ -196,7 +194,7 @@ END
              .join("Info.plist");
--        let build_target_dir = std::env::var("CARGO_TARGET_DIR")
--            .and_then(|s| Ok(std::path::PathBuf::from(s)))
--            .unwrap_or(repo_dir.join("target").join(profile));
-+        let build_target_dir = executable_output_dir();
-+        std::fs::create_dir_all(&build_target_dir).unwrap();
-         let dest_plist = build_target_dir.join("Info.plist");
+         // Beside the program, as a bundle has it beside its executable.
+         let dest_plist = profile_output_dir().join("Info.plist");
 -        println!("cargo:rerun-if-changed=assets/macos/WezTerm.app/Contents/Info.plist");
 +        println!("cargo:rerun-if-changed=../assets/macos/WezTerm.app/Contents/Info.plist");
  
